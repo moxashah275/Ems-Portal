@@ -1,0 +1,81 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *, *::before, *::after {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  }
+  :root {
+    --brand: #00b4d8;
+    --brand-dark: #0077b6;
+    --brand-light: #90e0ef;
+  }
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  select {
+    border-radius: 0.75rem;
+  }
+  /* Custom scrollbar */
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 99px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+}
+
+@layer utilities {
+  .animate-fade-in {
+    animation: fadeIn 0.4s ease both;
+  }
+  .animate-slide-up {
+    animation: slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-slide-up-delay-1 { animation: slideUp 0.45s 0.07s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-slide-up-delay-2 { animation: slideUp 0.45s 0.14s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-slide-up-delay-3 { animation: slideUp 0.45s 0.21s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-slide-up-delay-4 { animation: slideUp 0.45s 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .animate-count-up {
+    animation: countUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-bar-grow {
+    animation: barGrow 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+  .animate-pulse-dot {
+    animation: pulseDot 2s ease-in-out infinite;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes countUp {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes barGrow {
+  from { width: 0%; }
+  to   { width: var(--bar-width, 100%); }
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.5; transform: scale(0.85); }
+}
