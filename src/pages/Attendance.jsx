@@ -6,13 +6,13 @@ import {
   Clock,
   Coffee,
   Download,
-  Search,
   Timer,
   UserRound,
   Users,
 } from "lucide-react";
 import Card from "../components/common/Card";
-import ActiveSessionBanner from "../components/common/ActiveSessionBanner";
+import SearchInput from "../components/common/SearchInput";
+import Select from "../components/common/Select";
 
 const months = [
   "January",
@@ -119,6 +119,7 @@ const getDayStatus = (day, monthIndex, year, today) => {
   const date = new Date(year, monthIndex, day);
   if (date > today) return "Upcoming";
   if (date.getDay() === 0) return "Weekly Off";
+  if (date.getDay() === 6) return "Half Day";
   if (day === 2) return "Half Day";
   return "Present";
 };
@@ -126,15 +127,27 @@ const getDayStatus = (day, monthIndex, year, today) => {
 const dayTone = (day, monthIndex, year, today) => {
   if (!day) return "";
   const status = getDayStatus(day, monthIndex, year, today);
+  const isToday =
+    day === today.getDate() &&
+    monthIndex === today.getMonth() &&
+    year === today.getFullYear();
   if (status === "Upcoming")
     return "bg-white text-slate-400 border-transparent";
-  if (status === "Weekly Off") return calendarTones.holiday;
-  if (status === "Absent") return calendarTones.absent;
-  if (status === "Half Day") return calendarTones.half;
-  if (status === "Approved Leave") return calendarTones.approved;
-  if (day === 28)
-    return `${calendarTones.present} border-blue-500 ring-2 ring-blue-500`;
-  return calendarTones.present;
+  if (status === "Weekly Off")
+    return isToday
+      ? `${calendarTones.holiday} !border-slate-500 !border-2`
+      : calendarTones.holiday;
+  if (status === "Absent")
+    return isToday
+      ? `${calendarTones.absent} !border-rose-500 !border-2`
+      : calendarTones.absent;
+  if (status === "Half Day")
+    return isToday
+      ? `${calendarTones.half} !border-amber-500 !border-2`
+      : calendarTones.half;
+  return isToday
+    ? `${calendarTones.present} !border-emerald-600 !border-2`
+    : calendarTones.present;
 };
 
 const formatDate = (day, monthIndex, year) =>
@@ -243,7 +256,6 @@ export default function Attendance() {
   const showingFrom =
     filteredRows.length === 0 ? 0 : (safePage - 1) * rowsPerPage + 1;
   const showingTo = Math.min(safePage * rowsPerPage, filteredRows.length);
-
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
@@ -251,8 +263,6 @@ export default function Attendance() {
 
   return (
     <div className="space-y-4 pb-6">
-      <ActiveSessionBanner className="mx-[-1.5rem] mt-[-1.5rem]" />
-
       <h1 className="text-2xl font-bold text-slate-900">My Attendance</h1>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
@@ -330,55 +340,61 @@ export default function Attendance() {
       </Card>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[440px_minmax(0,1fr)]">
-        <Card className="min-h-[480px] border border-slate-200">
-          <div className="mb-8 flex items-start justify-between gap-3">
-            <h2 className="max-w-[170px] text-lg font-semibold text-slate-900">
-              Attendance & Holidays Calendar
-            </h2>
-            <button
-              onClick={() => moveMonth(-1)}
-              className="rounded-lg border border-slate-200 p-2 hover:bg-blue-100"
-            >
-              <ChevronLeft size={18} />
-            </button>
-            <select
-              className="rounded-lg border border-slate-200 px-3 py-2 font-semibold"
-              value={month}
-              onChange={(event) => setMonth(Number(event.target.value))}
-            >
-              {months.map((name, index) => (
-                <option key={name} value={index}>
-                  {name} {year}
-                </option>
-              ))}
-            </select>
-            <button
-              onClick={() => moveMonth(1)}
-              className="rounded-lg border border-slate-200 p-2 hover:bg-blue-100"
-            >
-              <ChevronRight size={18} />
-            </button>
+        <Card className="border border-slate-200">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900">Attendance &</h2>
+              <h2 className="text-lg font-bold text-slate-900">
+                Holiday Calendar
+              </h2>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => moveMonth(-1)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30 transition-colors"
+              >
+                <ChevronLeft size={14} />
+              </button>
+              <span className="w-28 text-center text-sm font-bold text-slate-700">
+                {months[month]} {year}
+              </span>
+              <button
+                onClick={() => moveMonth(1)}
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30 transition-colors"
+              >
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-7 gap-1.5 text-center text-sm text-slate-600">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
               <div key={day}>{day}</div>
             ))}
-            {calendarDays.map((day, index) => (
-              <div
-                key={`${day}-${index}`}
-                className={`flex h-7 items-center justify-center rounded-md border text-xs ${dayTone(day, month, year, today)}`}
-              >
-                {day}
-              </div>
-            ))}
+            {calendarDays.map((day, index) => {
+              const base = day ? dayTone(day, month, year, today) : "";
+              return (
+                <div
+                  key={`${day}-${index}`}
+                  className={`relative flex h-7 items-center justify-center rounded-md border text-xs transition-all cursor-pointer overflow-hidden
+                    ${day ? base : "border-transparent"}`}
+                >
+                  {day && (
+                    <span className="absolute inset-0 bg-white opacity-0 hover:opacity-20 transition-opacity" />
+                  )}
+                  {day}
+                </div>
+              );
+            })}
           </div>
-          <div className="mt-6 grid grid-cols-2 gap-2 text-sm md:grid-cols-3">
+          <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-1.5 text-xs">
             {legendItems.map(([item, tone]) => (
               <span
                 key={item}
-                className="flex items-center gap-2 whitespace-nowrap"
+                className="flex items-center gap-1.5 whitespace-nowrap"
               >
-                <span className={`h-3 w-3 rounded border ${tone}`} />
+                <span
+                  className={`h-2.5 w-2.5 shrink-0 rounded border ${tone}`}
+                />
                 {item}
               </span>
             ))}
@@ -386,42 +402,39 @@ export default function Attendance() {
         </Card>
 
         <Card className="border border-slate-200">
-          <div className="mb-8 flex items-center justify-between">
-            <h2 className="flex items-center gap-3 text-xl font-semibold text-slate-900">
-              <CalendarDays size={22} />
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 whitespace-nowrap">
+              <CalendarDays size={18} />
               Attendance Log
             </h2>
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1">
               <button
                 onClick={() => moveMonth(-1)}
-                className="rounded-lg border border-slate-200 p-2 hover:bg-blue-100"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30 transition-colors"
               >
-                <ChevronLeft size={18} />
+                <ChevronLeft size={14} />
               </button>
-              <span className="whitespace-nowrap font-semibold">
+              <span className="w-28 text-center text-sm font-bold text-slate-700">
                 {months[month]} {year}
               </span>
               <button
                 onClick={() => moveMonth(1)}
-                className="rounded-lg border border-slate-200 p-2 hover:bg-blue-100"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30 transition-colors"
               >
-                <ChevronRight size={18} />
+                <ChevronRight size={14} />
               </button>
             </div>
           </div>
-          <div className="mb-3 mt-[-0.5rem] flex items-center justify-between gap-4">
-            <div className="flex h-9 w-full max-w-xs items-center gap-2 rounded-lg border border-slate-200 px-3 text-slate-500">
-              <Search size={18} />
-              <input
-                className="w-full bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-500"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search..."
-              />
-            </div>
+          <div className="mb-3 flex items-center justify-between gap-4">
+            <SearchInput
+              value={query}
+              onChange={(value) => {
+                setQuery(value);
+                setPage(1);
+              }}
+              className="max-w-xs shadow-none"
+              inputClassName="text-sm text-slate-700 placeholder:text-slate-500"
+            />
             <button className="rounded-lg border border-slate-200 p-3 text-blue-700 hover:bg-blue-100">
               <Download size={18} />
             </button>
@@ -487,18 +500,17 @@ export default function Attendance() {
             </span>
             <div className="flex items-center gap-1.5">
               <span className="text-xs text-slate-400">Pages</span>
-              <select
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-[#00b4d8]"
+              <Select
                 value={rowsPerPage}
-                onChange={(e) => {
-                  setRowsPerPage(Number(e.target.value));
+                onChange={(v) => {
+                  setRowsPerPage(Number(v));
                   setPage(1);
                 }}
-              >
-                <option value={10}>10</option>
-                <option value={15}>15</option>
-                <option value={20}>20</option>
-              </select>
+                options={[10, 15, 20].map((n) => ({
+                  value: n,
+                  label: String(n),
+                }))}
+              />
               <button
                 className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30 disabled:opacity-40 transition-colors"
                 disabled={safePage === 1}

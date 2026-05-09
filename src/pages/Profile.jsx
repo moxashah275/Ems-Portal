@@ -17,18 +17,20 @@ import {
   X,
 } from "lucide-react";
 import Card from "../components/common/Card";
+import { useToast } from "../components/common/Toast";
+import MetricCard from "../components/common/MetricCard";
 
 const PROFILE = {
   name: "Moxa Shah",
   role: "Frontend Developer",
   department: "Engineering",
-  email: "shahmoxa04@gmail.com",
+  email: "moxa123@gmail.com",
   phone: "+91 98765 43210",
   location: "Surat, Gujarat",
   joinDate: "January 15, 2024",
   employeeId: "DW-2024-042",
   manager: "Rahul Mehta",
-  bio: "Passionate frontend developer building beautiful, performant web experiences.",
+  bio: "Frontend developer at DIGIWAVE focused on clean interfaces, reliable workflows, and polished employee experiences.",
   presentDays: 0,
   totalHours: 0,
   totalMinutes: 0,
@@ -40,42 +42,43 @@ const getSaved = () => {
   try {
     const s = localStorage.getItem("ems_profile");
     return s ? { ...PROFILE, ...JSON.parse(s) } : PROFILE;
-  } catch { return PROFILE; }
+  } catch {
+    return PROFILE;
+  }
+};
+
+const getNestedValue = (obj, path) => {
+  return path.split(".").reduce((acc, part) => acc && acc[part], obj);
+};
+
+const setNestedValue = (obj, path, value) => {
+  const parts = path.split(".");
+  const newObj = { ...obj };
+  let current = newObj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (!current[parts[i]]) {
+      current[parts[i]] = {};
+    } else {
+      current[parts[i]] = { ...current[parts[i]] };
+    }
+    current = current[parts[i]];
+  }
+  current[parts[parts.length - 1]] = value;
+  return newObj;
 };
 
 const toneMap = {
-  green: "bg-green-50 text-green-600 ring-green-200",
-  blue: "bg-blue-50 text-blue-600 ring-blue-200",
-  purple: "bg-purple-50 text-purple-600 ring-purple-200",
-  amber: "bg-amber-50 text-amber-600 ring-amber-200",
+  green: "green",
+  blue: "cyan",
+  purple: "violet",
+  amber: "amber",
 };
 
 export default function Profile() {
+  const { showToast } = useToast();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState(getSaved);
   const [saved, setSaved] = useState(getSaved);
-
-  // Helper to get nested value from an object
-  const getNestedValue = (obj, path) => {
-    return path.split(".").reduce((acc, part) => acc && acc[part], obj);
-  };
-
-  // Helper to set nested value in an object immutably
-  const setNestedValue = (obj, path, value) => {
-    const parts = path.split(".");
-    const newObj = { ...obj }; // Shallow copy for the first level
-    let current = newObj;
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!current[parts[i]]) {
-        current[parts[i]] = {}; // Create new object if path doesn't exist
-      } else {
-        current[parts[i]] = { ...current[parts[i]] }; // Copy existing object
-      }
-      current = current[parts[i]];
-    }
-    current[parts[parts.length - 1]] = value;
-    return newObj;
-  };
   const [showSuccess, setShowSuccess] = useState(false);
 
   const handleSave = () => {
@@ -83,6 +86,7 @@ export default function Profile() {
     localStorage.setItem("ems_profile", JSON.stringify(form));
     setEditing(false);
     setShowSuccess(true);
+    showToast({ message: "Profile updated successfully.", tone: "success" });
     setTimeout(() => setShowSuccess(false), 3000);
   };
 
@@ -118,7 +122,7 @@ export default function Profile() {
     },
   ];
 
-  const Field = ({ icon: Icon, label, field, type = "text" }) => (
+  const renderField = (Icon, label, field, type = "text") => (
     <div className="flex flex-col gap-1">
       <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
         <Icon size={12} />
@@ -150,9 +154,9 @@ export default function Profile() {
   return (
     <div className="space-y-4 py-1">
       {/* Hero Card */}
-      <Card className="animate-slide-up overflow-hidden border border-slate-100 p-0">
+      <Card className="animate-slide-up overflow-hidden border border-slate-200/70 p-0 shadow-lg shadow-cyan-950/5">
         {/* Banner */}
-        <div className="h-28 bg-gradient-to-r from-[#0077b6] via-[#00b4d8] to-[#90e0ef] relative">
+        <div className="relative h-32 bg-[linear-gradient(135deg,#083344_0%,#0891b2_58%,#67e8f9_100%)]">
           <div
             className="absolute inset-0 opacity-20"
             style={{
@@ -168,19 +172,19 @@ export default function Profile() {
             {/* Avatar */}
             <div className="-mt-12 flex items-end gap-5">
               <div className="relative">
-                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-[#00b4d8] to-[#0077b6] text-3xl font-bold text-white shadow-lg ring-4 ring-white">
+                <div className="flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-slate-800 text-3xl font-bold text-white shadow-xl shadow-cyan-950/20 ring-4 ring-white">
                   M
                 </div>
-                <button className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-white shadow-md ring-1 ring-slate-200 text-slate-500 hover:text-[#00b4d8] transition-colors">
+                <button className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-lg ring-1 ring-slate-200 text-slate-500 hover:text-[#00b4d8] transition-colors">
                   <Camera size={13} />
                 </button>
               </div>
               <div className="mb-1">
-                <h1 className="text-xl font-bold text-slate-900">
+                <h1 className="text-2xl font-black text-slate-950">
                   {saved.name}
                 </h1>
                 <p className="text-sm text-slate-500">
-                  {saved.role} · {saved.department}
+                  {saved.role} - {saved.department}
                 </p>
                 <span className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-600 ring-1 ring-green-200">
                   <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
@@ -247,53 +251,43 @@ export default function Profile() {
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {displayStats.map((s, i) => (
-          <Card
+        {displayStats.map((s) => (
+          <MetricCard
             key={s.label}
-            className={`animate-slide-up-delay-${i + 1} border border-slate-100 p-4`}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${toneMap[s.tone]}`}
-              >
-                <s.icon size={18} />
-              </div>
-              <div>
-                <p className="text-xs text-slate-400 font-medium">{s.label}</p>
-                <p className="text-xl font-bold text-slate-800 animate-count-up">
-                  {s.value}
-                </p>
-              </div>
-            </div>
-          </Card>
+            label={s.label}
+            value={s.value}
+            icon={s.icon}
+            tone={toneMap[s.tone]}
+            className="animate-slide-up"
+          />
         ))}
       </div>
 
       {/* Info Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="animate-slide-up-delay-2 border border-slate-100">
+        <Card className="animate-slide-up-delay-2 border border-slate-200/70 shadow-cyan-950/5">
           <h3 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-800">
             <User size={17} className="text-[#00b4d8]" />
             Personal Information
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field icon={User} label="Full Name" field="name" />
-            <Field icon={Mail} label="Email" field="email" type="email" />
-            <Field icon={Phone} label="Phone" field="phone" />
-            <Field icon={MapPin} label="Location" field="location" />
+            {renderField(User, "Full Name", "name")}
+            {renderField(Mail, "Email", "email", "email")}
+            {renderField(Phone, "Phone", "phone")}
+            {renderField(MapPin, "Location", "location")}
           </div>
         </Card>
 
-        <Card className="animate-slide-up-delay-3 border border-slate-100">
+        <Card className="animate-slide-up-delay-3 border border-slate-200/70 shadow-cyan-950/5">
           <h3 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-800">
             <Building2 size={17} className="text-[#00b4d8]" />
             Work Information
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Field icon={Building2} label="Department" field="department" />
-            <Field icon={Award} label="Role" field="role" />
-            <Field icon={Calendar} label="Join Date" field="joinDate" />
-            <Field icon={User} label="Manager" field="manager" />
+            {renderField(Building2, "Department", "department")}
+            {renderField(Award, "Role", "role")}
+            {renderField(Calendar, "Join Date", "joinDate")}
+            {renderField(User, "Manager", "manager")}
             <div className="flex flex-col gap-1 sm:col-span-2">
               <label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
                 <Award size={12} />

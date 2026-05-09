@@ -6,12 +6,12 @@ import {
   Download,
   Filter,
   Plus,
-  Search,
   Sheet,
   X,
 } from "lucide-react";
 import Card from "../components/common/Card";
 import ActiveSessionBanner from "../components/common/ActiveSessionBanner";
+import SearchInput from "../components/common/SearchInput";
 
 const initialUpdates = [
   {
@@ -156,15 +156,13 @@ export default function DailyWorks() {
 
       <Card className="border border-slate-200">
         <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex h-11 w-full max-w-md items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 text-slate-500 shadow-sm">
-            <Search size={18} />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search daily updates..."
-              className="w-full bg-transparent outline-none placeholder:text-slate-400"
-            />
-          </div>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search daily updates..."
+            size="md"
+            className="max-w-md"
+          />
           <button className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm hover:bg-slate-50">
             <Filter size={18} />
           </button>

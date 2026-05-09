@@ -1,9 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlertCircle, ArrowUpRight, CalendarDays, CheckCircle2,
   CircleAlert, Clock, Coffee, LogIn, LogOut, Megaphone, Plus, Timer, X,
 } from "lucide-react";
 import Card from "../components/common/Card";
+import Select from "../components/common/Select";
 
 const BASE_TOTAL_MINUTES = 0;
 const PRESENT_DAYS = 0;
@@ -29,6 +31,7 @@ const ago = (d, now) => {
 };
 
 // ── Top Stat Card ───────────────────────────────────────────────
+// eslint-disable-next-line no-unused-vars
 function TopCard({ icon: Icon, label, value, sub, color, bg }) {
   return (
     <div className={`flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md`}>
@@ -207,7 +210,7 @@ export default function Dashboard() {
   const totalMinutes = BASE_TOTAL_MINUTES + Math.floor(activeSecs / 60);
   const isActive = status === "checked-in" || status === "break";
 
-  const today = new Date();
+  const today = useMemo(() => new Date(), []);
   const totalWorkingDays = useMemo(() => {
     const dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
     let c = 0;
@@ -215,7 +218,7 @@ export default function Dashboard() {
       if (new Date(today.getFullYear(), today.getMonth(), d).getDay() % 6 !== 0) c++;
     }
     return c;
-  }, []);
+  }, [today]);
 
   const theme = {
     idle:         { card: "border-l-4 border-l-[#00b4d8]",                                            box: "bg-[#00b4d8]/10 text-[#00b4d8]", time: "text-slate-500", dot: "bg-[#00b4d8]", txt: "text-[#00b4d8]" },
@@ -262,6 +265,12 @@ export default function Dashboard() {
     setAnnModal(false);
   };
 
+  useEffect(() => {
+    if (annModal) document.body.classList.add("modal-open");
+    else document.body.classList.remove("modal-open");
+    return () => document.body.classList.remove("modal-open");
+  }, [annModal]);
+
   const actStyle = {
     in:          { icon: LogIn,  cls: "bg-green-100 text-green-600" },
     out:         { icon: LogOut, cls: "bg-red-100 text-red-500" },
@@ -270,7 +279,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="animate-fade-in space-y-5 py-5">
+    <div className="animate-fade-in space-y-5 py-2 pb-6">
       {isActive && (
         <div className="mx-[-1.5rem] flex items-center gap-2 border-b border-red-100 bg-red-50 px-6 py-2 text-red-600">
           <AlertCircle size={14} className="shrink-0" />
@@ -280,7 +289,7 @@ export default function Dashboard() {
 
       {/* Row 2 — Quick Attendance + Announcements */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Card className={`${theme.card}`}>
+        <Card className={`${theme.card} shadow-lg shadow-cyan-950/5`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Timer size={15} className={theme.txt} />
@@ -355,7 +364,7 @@ export default function Dashboard() {
           </div>
         </Card>
 
-        <Card className="border-l-4 border-l-[#00b4d8]">
+        <Card className="border-l-4 border-l-[#00b4d8] shadow-lg shadow-cyan-950/5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Megaphone size={15} className="text-[#00b4d8]" />
@@ -398,46 +407,50 @@ export default function Dashboard() {
         </Card>
       </div>
 
-      {annModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm px-4">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-              <h3 className="text-sm font-bold text-slate-800">Add Announcement</h3>
-              <button onClick={() => setAnnModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X size={16} /></button>
-            </div>
-            <div className="space-y-3 px-5 py-4">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Title</label>
-                <input value={annForm.title} onChange={(e) => setAnnForm((p) => ({ ...p, title: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#00b4d8] focus:ring-2 focus:ring-[#00b4d8]/20"
-                  placeholder="Announcement title" />
+      {annModal && createPortal(
+        <>
+          <div className="fixed inset-0 z-[99] bg-black/30" onClick={() => setAnnModal(false)} />
+          <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 pointer-events-none">
+            <div className="relative w-full max-w-md rounded-2xl bg-white shadow-2xl pointer-events-auto">
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <h3 className="text-sm font-bold text-slate-800">Add Announcement</h3>
+                <button onClick={() => setAnnModal(false)} className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><X size={16} /></button>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Message</label>
-                <textarea value={annForm.msg} onChange={(e) => setAnnForm((p) => ({ ...p, msg: e.target.value }))}
-                  rows={3} className="w-full resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#00b4d8] focus:ring-2 focus:ring-[#00b4d8]/20"
-                  placeholder="Write your announcement..." />
+              <div className="space-y-3 px-5 py-4">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Title</label>
+                  <input value={annForm.title} onChange={(e) => setAnnForm((p) => ({ ...p, title: e.target.value }))}
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#00b4d8] focus:ring-2 focus:ring-[#00b4d8]/20"
+                    placeholder="Announcement title" />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Message</label>
+                  <textarea value={annForm.msg} onChange={(e) => setAnnForm((p) => ({ ...p, msg: e.target.value }))}
+                    rows={3} className="w-full resize-none rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#00b4d8] focus:ring-2 focus:ring-[#00b4d8]/20"
+                    placeholder="Write your announcement..." />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-600">Type</label>
+                  <Select
+                    value={annForm.type}
+                    onChange={(v) => setAnnForm((p) => ({ ...p, type: v }))}
+                    size="md"
+                    options={[{ value: "info", label: "Info" }, { value: "urgent", label: "Urgent" }]}
+                  />
+                </div>
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Type</label>
-                <select value={annForm.type} onChange={(e) => setAnnForm((p) => ({ ...p, type: e.target.value }))}
-                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#00b4d8]">
-                  <option value="info">Info</option>
-                  <option value="urgent">Urgent</option>
-                </select>
+              <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
+                <button onClick={() => setAnnModal(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button onClick={addAnnouncement} className="rounded-xl bg-[#00b4d8] px-4 py-2 text-sm font-bold text-white hover:bg-[#0077b6] transition-colors">Post</button>
               </div>
-            </div>
-            <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">
-              <button onClick={() => setAnnModal(false)} className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
-              <button onClick={addAnnouncement} className="rounded-xl bg-[#00b4d8] px-4 py-2 text-sm font-bold text-white hover:bg-[#0077b6] transition-colors">Post</button>
             </div>
           </div>
-        </div>
-      )}
+        </>
+      , document.getElementById("modal-root"))}
 
       {/* Row 3 — Donut + Bar Chart */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Card className="border-l-4 border-l-emerald-500">
+        <Card className="border-l-4 border-l-emerald-500 shadow-lg shadow-cyan-950/5">
           <div className="flex items-center gap-2">
             <CheckCircle2 size={15} className="text-emerald-600" />
             <h3 className="text-sm font-bold text-slate-800">
@@ -455,7 +468,7 @@ export default function Dashboard() {
           </div>
         </Card>
 
-        <Card className="border-l-4 border-l-violet-500">
+        <Card className="border-l-4 border-l-violet-500 shadow-lg shadow-cyan-950/5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <CalendarDays size={15} className="text-violet-500" />
@@ -476,7 +489,7 @@ export default function Dashboard() {
       </div>
 
       {/* Row 4 — Recent Activity */}
-      <Card className="border-l-4 border-l-sky-400">
+      <Card className="border-l-4 border-l-sky-400 shadow-lg shadow-cyan-950/5">
         <div className="flex items-center gap-2">
           <Clock size={15} className="text-sky-500" />
           <h3 className="text-sm font-bold text-slate-800">Recent Activity</h3>

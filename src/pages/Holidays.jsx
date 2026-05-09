@@ -3,13 +3,14 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  ArrowDownUp,
   Clock,
   Filter,
-  Search,
   Sun,
 } from "lucide-react";
 import Card from "../components/common/Card";
-import ActiveSessionBanner from "../components/common/ActiveSessionBanner";
+import SearchInput from "../components/common/SearchInput";
+import Select from "../components/common/Select";
 
 const MONTHS = [
   "January",
@@ -159,6 +160,9 @@ export default function Holidays() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [filterActive, setFilterActive] = useState(false);
+  const [sortCol, setSortCol] = useState(null);
+  const [sortDir, setSortDir] = useState("asc");
 
   const holidays = useMemo(() => holidayData[year] ?? [], [year]);
   const monthDays = useMemo(() => getCalDays(month, year), [month, year]);
@@ -167,22 +171,40 @@ export default function Holidays() {
     [holidays],
   );
 
-  const rows = useMemo(
-    () =>
-      holidays
-        .map(([date, name, note]) => ({
-          date,
-          name,
-          note,
-          day: toDate(date).toLocaleDateString("en-US", { weekday: "long" }),
-        }))
-        .filter((item) =>
-          `${item.date} ${item.day} ${item.name} ${item.note ?? ""}`
-            .toLowerCase()
-            .includes(query.toLowerCase()),
-        ),
-    [holidays, query],
-  );
+  const rows = useMemo(() => {
+    let list = holidays
+      .map(([date, name, note]) => ({
+        date,
+        name,
+        note,
+        day: toDate(date).toLocaleDateString("en-US", { weekday: "long" }),
+      }))
+      .filter((item) =>
+        `${item.date} ${item.day} ${item.name} ${item.note ?? ""}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      );
+
+    if (sortCol) {
+      list.sort((a, b) => {
+        let av = a[sortCol] ?? "";
+        let bv = b[sortCol] ?? "";
+
+        if (sortCol === "date") {
+          av = toDate(av);
+          bv = toDate(bv);
+        } else {
+          av = String(av).toLowerCase();
+          bv = String(bv).toLowerCase();
+        }
+
+        if (av < bv) return sortDir === "asc" ? -1 : 1;
+        if (av > bv) return sortDir === "asc" ? 1 : -1;
+        return 0;
+      });
+    }
+    return list;
+  }, [holidays, query, sortCol, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil(rows.length / rowsPerPage));
   const safePage = Math.min(page, totalPages);
@@ -207,12 +229,32 @@ export default function Holidays() {
     setPage(1);
   };
 
+  const handleSort = (col) => {
+    if (sortCol === col) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortCol(col);
+      setSortDir("asc");
+    }
+    setPage(1);
+  };
+
+  const renderThBtn = (col, label) => (
+    <button
+      onClick={() => handleSort(col)}
+      className="flex w-full items-center justify-center gap-1 font-semibold text-slate-600 focus:outline-none"
+    >
+      {label}
+      <ArrowDownUp
+        size={13}
+        className={sortCol === col ? "text-[#00b4d8]" : "text-slate-400"}
+      />
+    </button>
+  );
+
   return (
     <div className="space-y-4 pb-6">
-      <ActiveSessionBanner className="mx-[-1.5rem] mt-[-1.5rem]" />
-
       <div>
-        <h1 className="text-xl font-extrabold text-slate-900">
+        <h1 className="text-2xl font-extrabold text-slate-900">
           Public Holidays
         </h1>
         <p className="text-xs text-slate-400">
@@ -257,33 +299,22 @@ export default function Holidays() {
         {/* Calendar */}
         <Card className="min-h-[480px] border border-slate-200">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">
-              {MONTHS[month]} {year} ({publicInMonth} Holidays)
-            </h3>
-            <div className="flex items-center gap-1.5">
+            <h2 className="text-base font-bold text-slate-900">
+              {MONTHS[month]} {year}
+            </h2>
+            <div className="flex items-center gap-1">
               <button
                 onClick={() => moveMonth(-1)}
-                className="rounded-lg border border-slate-100 p-1.5 hover:bg-slate-50 transition-colors"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30 transition-colors"
               >
                 <ChevronLeft size={14} />
               </button>
-              <button
-                onClick={() => {
-                  setYear(
-                    current.getFullYear() < 2025 || current.getFullYear() > 2027
-                      ? 2026
-                      : current.getFullYear(),
-                  );
-                  setMonth(current.getMonth());
-                  setPage(1);
-                }}
-                className="rounded-lg border border-slate-100 px-2.5 py-1 text-xs font-semibold hover:bg-slate-50 transition-colors"
-              >
+              <span className="w-16 text-center text-sm font-bold text-slate-700">
                 Today
-              </button>
+              </span>
               <button
                 onClick={() => moveMonth(1)}
-                className="rounded-lg border border-slate-100 p-1.5 hover:bg-slate-50 transition-colors"
+                className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30 transition-colors"
               >
                 <ChevronRight size={14} />
               </button>
@@ -310,11 +341,11 @@ export default function Holidays() {
                     !day
                       ? "border-transparent"
                       : isPub
-                        ? "border-green-100 bg-green-50 text-green-700"
+                        ? "border-green-200 bg-green-100 text-green-800 font-bold"
                         : isSun
-                          ? "border-rose-100 bg-rose-50 text-rose-500"
+                          ? "border-rose-200 bg-rose-100 text-rose-600"
                           : isToday
-                            ? "border-[#00b4d8]/40 bg-[#00b4d8]/10 text-[#00b4d8] font-bold"
+                            ? "border-[#00b4d8]/50 bg-[#00b4d8]/20 text-[#00b4d8] font-bold"
                             : "border-slate-100 bg-white text-slate-600"
                   }`}
                 >
@@ -325,16 +356,16 @@ export default function Holidays() {
           </div>
 
           <div className="mt-3 flex gap-4 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded border border-green-200 bg-green-50" />
+            <span className="flex items-center gap-1.5 font-medium">
+              <span className="h-2.5 w-2.5 rounded border border-green-300 bg-green-100" />
               Holiday
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded border border-rose-200 bg-rose-50" />
+              <span className="h-2.5 w-2.5 rounded border border-rose-300 bg-rose-100" />
               Sunday
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded border border-[#00b4d8]/40 bg-[#00b4d8]/10" />
+              <span className="h-2.5 w-2.5 rounded border border-[#00b4d8]/50 bg-[#00b4d8]/20" />
               Today
             </span>
           </div>
@@ -343,55 +374,64 @@ export default function Holidays() {
         {/* Table */}
         <Card className="border border-slate-200">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-slate-800">
-              Public Holidays — {year}
-            </h3>
-            <select
-              value={year}
-              onChange={(e) => {
-                setYear(Number(e.target.value));
-                setPage(1);
-              }}
-              className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold outline-none focus:border-[#00b4d8]"
-            >
-              {[2025, 2026, 2027].map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mb-3 flex items-center gap-2">
-            <div className="flex h-9 flex-1 items-center gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3 text-slate-400">
-              <Search size={14} />
-              <input
-                value={query}
-                onChange={(e) => {
-                  setQuery(e.target.value);
+            <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 whitespace-nowrap">
+              <CalendarDays size={18} className="text-slate-900" />
+              <span>Public Holidays</span>
+              <span className="text-slate-900">—</span>
+              <span className="font-bold text-slate-900">{year}</span>
+            </h2>
+            <div className="w-24">
+              <Select
+                value={year}
+                onChange={(v) => {
+                  setYear(Number(v));
                   setPage(1);
                 }}
-                placeholder="Search holidays..."
-                className="w-full bg-transparent text-xs text-slate-700 outline-none placeholder:text-slate-400"
+                size="md"
+                className="h-10 border-slate-200 rounded-lg"
+                options={[2025, 2026, 2027].map((y) => ({
+                  value: y,
+                  label: String(y),
+                }))}
               />
             </div>
-            <button className="rounded-xl border border-slate-100 p-2 text-slate-500 hover:bg-slate-50 transition-colors">
-              <Filter size={14} />
+          </div>
+
+          <div className="mb-3 flex items-center justify-between">
+            <SearchInput
+              value={query}
+              onChange={(value) => {
+                setQuery(value);
+                setPage(1);
+              }}
+              placeholder="Search holidays..."
+              className="max-w-xs border-slate-150 bg-slate-50 shadow-none"
+              inputClassName="text-xs text-slate-700 placeholder:text-gray-600"
+            />
+            <button
+              onClick={() => setFilterActive(!filterActive)}
+              className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-all ${
+                filterActive
+                  ? "border-[#00b4d8] bg-[#00b4d8]/10 text-[#00b4d8] ring-2 ring-[#00b4d8]/20"
+                  : "border-slate-200 text-slate-500 hover:border-[#00b4d8] hover:bg-[#00b4d8]/5 hover:text-[#00b4d8] hover:ring-2 hover:ring-[#00b4d8]/20"
+              }`}
+            >
+              <Filter size={15} />
             </button>
           </div>
 
           <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-center text-xs">
               <thead className="bg-slate-50">
                 <tr>
-                  <th className="w-28 px-4 py-3 font-semibold text-slate-600">
-                    Date
+                  <th className="px-4 py-2 font-semibold text-slate-600">
+                    {renderThBtn("date", "Date")}
                   </th>
-                  <th className="w-24 px-4 py-3 font-semibold text-slate-600">
-                    Day
+                  <th className="px-4 py-2 font-semibold text-slate-600">
+                    {renderThBtn("day", "Day")}
                   </th>
-                  <th className="px-4 py-3 font-semibold text-slate-600">
-                    Holiday
+                  <th className="px-4 py-2 font-semibold text-slate-600">
+                    {renderThBtn("name", "Holiday")}
                   </th>
                 </tr>
               </thead>
@@ -399,13 +439,13 @@ export default function Holidays() {
                 {visible.map((h) => (
                   <tr
                     key={`${h.date}-${h.name}`}
-                    className="border-t border-slate-100 hover:bg-slate-50 transition-colors"
+                    className="border-t border-slate-100 transition-colors"
                   >
-                    <td className="px-4 py-2.5 font-semibold text-[#00b4d8]">
+                    <td className="px-4 py-2 font-semibold text-[#00b4d8]">
                       {h.date}
                     </td>
-                    <td className="px-4 py-2.5 text-slate-600">{h.day}</td>
-                    <td className="px-4 py-2.5">
+                    <td className="px-4 py-2 text-slate-600">{h.day}</td>
+                    <td className="px-4 py-2">
                       <p className="font-semibold text-slate-800">{h.name}</p>
                       {h.note && (
                         <p className="text-[11px] text-slate-400">{h.note}</p>
@@ -424,18 +464,17 @@ export default function Holidays() {
             </span>
             <div className="flex items-center gap-1.5">
               <span className="text-slate-400">Pages</span>
-              <select
+              <Select
                 value={rowsPerPage}
-                onChange={(e) => {
-                  setRowsPerPage(Number(e.target.value));
+                onChange={(v) => {
+                  setRowsPerPage(Number(v));
                   setPage(1);
                 }}
-                className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-[#00b4d8]"
-              >
-                <option value={10}>10</option>
-                <option value={15}>15</option>
-                <option value={20}>20</option>
-              </select>
+                options={[10, 15, 20].map((n) => ({
+                  value: n,
+                  label: String(n),
+                }))}
+              />
               <button
                 className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] disabled:opacity-40 transition-colors"
                 disabled={safePage === 1}

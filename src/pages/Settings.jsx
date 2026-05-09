@@ -1,21 +1,21 @@
 import { useState } from "react";
 import {
   Bell,
-  Globe,
   Lock,
   Moon,
   Palette,
   Save,
   Shield,
   Sun,
-  User,
   Monitor,
 } from "lucide-react";
 import Card from "../components/common/Card";
+import { useToast } from "../components/common/Toast";
+import Select from "../components/common/Select";
 
 const Section = ({ icon: Icon, title, children }) => (
   <Card className="border border-slate-100">
-    <div className="mb-5 flex items-center gap-2.5 border-b border-slate-100 pb-4">
+    <div className="mb-2 flex items-center gap-2.5 border-b border-slate-100 pb-1">
       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00b4d8]/10 text-[#00b4d8]">
         <Icon size={16} />
       </div>
@@ -51,9 +51,9 @@ const inputCls =
   "h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800 outline-none focus:border-[#00b4d8] focus:ring-2 focus:ring-[#00b4d8]/20 transition-all";
 
 export default function Settings() {
+  const { showToast } = useToast();
   const [notifs, setNotifs] = useState({
-    email: true,
-    browser: true,
+    email: true, // Keep email notifications enabled by default
     birthday: true,
     leave: true,
     attendance: false,
@@ -65,19 +65,26 @@ export default function Settings() {
 
   const handleSave = () => {
     setSaved(true);
+    showToast({ message: "Settings saved successfully.", tone: "success" });
     setTimeout(() => setSaved(false), 2500);
   };
 
+  const updateNotification = (key, value, label) => {
+    setNotifs((p) => ({ ...p, [key]: value }));
+    showToast({
+      message: `${label} ${value ? "enabled" : "disabled"}.`,
+      tone: value ? "success" : "info",
+    });
+  };
+
   return (
-    <div className="space-y-5 py-5">
+    <div className="space-y-1 pb-5 pt-0">
       <div>
-        <h1 className="text-xl font-extrabold text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-400">
-          Manage your account preferences and portal settings
-        </p>
+        <h1 className="text-2xl font-extrabold text-slate-900">Settings</h1>
+        {/* Removed descriptive text as per request */}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {/* Notifications */}
         <Section icon={Bell} title="Notifications">
           {[
@@ -111,7 +118,7 @@ export default function Settings() {
               <div className="flex justify-end">
                 <Toggle
                   checked={notifs[key]}
-                  onChange={(v) => setNotifs((p) => ({ ...p, [key]: v }))}
+                  onChange={(v) => updateNotification(key, v, label)}
                 />
               </div>
             </Field>
@@ -143,35 +150,43 @@ export default function Settings() {
             </div>
           </Field>
           <Field label="Language" hint="Portal display language">
-            <select
+            <Select
               value={lang}
-              onChange={(e) => setLang(e.target.value)}
-              className={inputCls}
-            >
-              <option value="en">English</option>
-              <option value="gu">Gujarati</option>
-              <option value="hi">Hindi</option>
-            </select>
+              onChange={setLang}
+              size="md"
+              options={[
+                { value: "en", label: "English" },
+                { value: "gu", label: "Gujarati" },
+                { value: "hi", label: "Hindi" },
+              ]}
+            />
           </Field>
           <Field label="Timezone">
-            <select
+            <Select
               value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-              className={inputCls}
-            >
-              <option value="Asia/Kolkata">
-                IST — Asia/Kolkata (UTC+5:30)
-              </option>
-              <option value="UTC">UTC</option>
-              <option value="America/New_York">EST — New York</option>
-            </select>
+              onChange={setTimezone}
+              size="md"
+              options={[
+                {
+                  value: "Asia/Kolkata",
+                  label: "IST — Asia/Kolkata (UTC+5:30)",
+                },
+                { value: "UTC", label: "UTC" },
+                { value: "America/New_York", label: "EST — New York" },
+              ]}
+            />
           </Field>
           <Field label="Date Format">
-            <select className={inputCls} defaultValue="dd/mm/yyyy">
-              <option value="dd/mm/yyyy">DD/MM/YYYY</option>
-              <option value="mm/dd/yyyy">MM/DD/YYYY</option>
-              <option value="yyyy-mm-dd">YYYY-MM-DD</option>
-            </select>
+            <Select
+              value="dd/mm/yyyy"
+              onChange={() => {}}
+              size="md"
+              options={[
+                { value: "dd/mm/yyyy", label: "DD/MM/YYYY" },
+                { value: "mm/dd/yyyy", label: "MM/DD/YYYY" },
+                { value: "yyyy-mm-dd", label: "YYYY-MM-DD" },
+              ]}
+            />
           </Field>
         </Section>
 
@@ -204,18 +219,23 @@ export default function Settings() {
             </div>
           </Field>
           <Field label="Session Timeout" hint="Auto logout after inactivity">
-            <select className={inputCls}>
-              <option>30 minutes</option>
-              <option>1 hour</option>
-              <option>4 hours</option>
-              <option>Never</option>
-            </select>
+            <Select
+              value="30 minutes"
+              onChange={() => {}}
+              size="md"
+              options={[
+                { value: "30 minutes", label: "30 minutes" },
+                { value: "1 hour", label: "1 hour" },
+                { value: "4 hours", label: "4 hours" },
+                { value: "Never", label: "Never" },
+              ]}
+            />
           </Field>
         </Section>
       </div>
 
       {/* Save Button */}
-      <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+      <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-2">
         {saved && (
           <span className="flex items-center gap-1.5 text-sm font-semibold text-green-600">
             <Lock size={14} />

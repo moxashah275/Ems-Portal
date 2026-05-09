@@ -17,8 +17,38 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+  button:focus-visible {
+    outline: none;
+  }
+  input[type="date"]::-webkit-datetime-edit-fields-wrapper:focus,
+  input[type="date"]::-webkit-datetime-edit-text,
+  input[type="date"]::-webkit-datetime-edit-month-field:focus,
+  input[type="date"]::-webkit-datetime-edit-day-field:focus,
+  input[type="date"]::-webkit-datetime-edit-year-field:focus {
+    background: transparent;
+    color: inherit;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    opacity: 0.4;
+    cursor: pointer;
+  }
   select {
     border-radius: 0.75rem;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6rem center;
+    padding-right: 2rem;
+  }
+  select:focus {
+    outline: none;
+    border-color: #00b4d8;
+    box-shadow: 0 0 0 3px rgb(0 180 216 / 0.15);
+  }
+  select option {
+    background: #ffffff;
+    color: #1e293b;
+    border-radius: 0;
   }
   /* Custom scrollbar */
   ::-webkit-scrollbar {
@@ -38,6 +68,16 @@
 }
 
 @layer utilities {
+  .search-box {
+    @apply transition-colors;
+  }
+  .search-box:focus-within {
+    @apply border-[#00b4d8] ring-2 ring-[#00b4d8]/20;
+  }
+  body.modal-open #root {
+    filter: blur(4px);
+    transition: filter 0.2s ease;
+  }
   .animate-fade-in {
     animation: fadeIn 0.4s ease both;
   }
@@ -56,6 +96,9 @@
   }
   .animate-pulse-dot {
     animation: pulseDot 2s ease-in-out infinite;
+  }
+  .animate-toast-slide {
+    animation: toastSlide 2.6s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
 }
 
@@ -78,4 +121,10 @@
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50%       { opacity: 0.5; transform: scale(0.85); }
+}
+@keyframes toastSlide {
+  0%   { opacity: 0; transform: translateX(24px); }
+  12%  { opacity: 1; transform: translateX(0); }
+  88%  { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(24px); }
 }
