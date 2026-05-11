@@ -48,13 +48,12 @@ export default function Sidebar({ isOpen, onClose }) {
           alt="DIGIWAVE"
           className="h-8 w-auto object-contain"
         />
-        <div className="h-6 w-px bg-slate-200" />
         <div className="flex flex-col">
-          <span className="text-[13px] font-extrabold leading-none tracking-tight text-slate-950">
+          <span className="text-[15px] font-extrabold leading-none tracking-tight text-slate-950">
             DIGIWAVE
           </span>
-          <span className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-cyan-600">
-            EMS Portal
+          <span className="mt-1 text-[13px] font-bold uppercase tracking-[0.18em] text-cyan-600">
+            Technology
           </span>
         </div>
       </div>

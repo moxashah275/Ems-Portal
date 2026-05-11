@@ -410,13 +410,13 @@ export default function Holidays() {
             />
             <button
               onClick={() => setFilterActive(!filterActive)}
-              className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-all ${
+              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all ${
                 filterActive
                   ? "border-[#00b4d8] bg-[#00b4d8]/10 text-[#00b4d8] ring-2 ring-[#00b4d8]/20"
                   : "border-slate-200 text-slate-500 hover:border-[#00b4d8] hover:bg-[#00b4d8]/5 hover:text-[#00b4d8] hover:ring-2 hover:ring-[#00b4d8]/20"
               }`}
             >
-              <Filter size={15} />
+              <Filter size={14} />
             </button>
           </div>
 
