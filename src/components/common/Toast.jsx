@@ -5,9 +5,10 @@ import { AlertTriangle, CheckCircle2, Info, X } from "lucide-react";
 const ToastContext = createContext(null);
 
 const toneMap = {
-  success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  info: "border-cyan-200 bg-cyan-50 text-cyan-800",
-  warning: "border-amber-200 bg-amber-50 text-amber-800",
+  success:
+    "border-emerald-200/80 bg-emerald-50/95 text-emerald-900 ring-1 ring-emerald-100",
+  info: "border-[#00b4d8]/35 bg-[#e8fbff] text-[#035a73] ring-1 ring-[#00b4d8]/15",
+  warning: "border-amber-200/80 bg-amber-50/95 text-amber-900 ring-1 ring-amber-100",
 };
 
 export function ToastProvider({ children }) {
@@ -26,13 +27,13 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed right-5 top-20 z-[120] flex w-[min(360px,calc(100vw-2.5rem))] flex-col gap-2">
+      <div className="pointer-events-none fixed right-4 top-20 z-[120] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2 sm:right-6">
         {toasts.map((toast) => {
           const Icon = toast.tone === "success" ? CheckCircle2 : Info;
           return (
             <div
               key={toast.id}
-              className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-semibold shadow-2xl shadow-slate-200/70 animate-toast-slide ${toneMap[toast.tone] || toneMap.info}`}
+              className={`pointer-events-auto flex items-start gap-3 rounded-xl border px-4 py-3 text-sm font-semibold shadow-lg shadow-slate-300/25 animate-toast-slide ${toneMap[toast.tone] || toneMap.info}`}
             >
               {toast.tone === "warning" ? (
                 <AlertTriangle size={18} className="mt-0.5 shrink-0" />

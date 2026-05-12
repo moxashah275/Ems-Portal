@@ -14,7 +14,7 @@ import { useToast } from "../components/common/Toast";
 import Select from "../components/common/Select";
 
 const Section = ({ icon: Icon, title, children }) => (
-  <Card className="border border-slate-100">
+  <Card>
     <div className="mb-2 flex items-center gap-2.5 border-b border-slate-100 pb-1">
       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#00b4d8]/10 text-[#00b4d8]">
         <Icon size={16} />

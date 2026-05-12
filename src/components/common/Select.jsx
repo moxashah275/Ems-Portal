@@ -24,7 +24,7 @@ export default function Select({ value, onChange, options, placeholder = "Select
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
         className={`flex w-full items-center justify-between rounded-xl border transition-all bg-white whitespace-nowrap ${heights[size]}
-          ${open ? "border-[#00b4d8] ring-2 ring-[#00b4d8]/20" : "border-slate-200"}
+          ${open ? "border-[#00b4d8] ring-2 ring-[#00b4d8]/18" : "border-slate-200/80"}
           ${disabled ? "cursor-not-allowed bg-slate-50 text-slate-400" : "cursor-pointer text-slate-700"}
         `}
       >
@@ -33,7 +33,7 @@ export default function Select({ value, onChange, options, placeholder = "Select
       </button>
 
       {open && (
-        <ul className="absolute z-50 mt-1 min-w-full overflow-hidden rounded-xl border border-[#00b4d8]/40 bg-white shadow-lg ring-1 ring-[#00b4d8]/10">
+        <ul className="absolute z-50 mt-1 min-w-full overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-lg ring-1 ring-slate-200/40">
           {options.map((opt) => {
             const val = opt.value ?? opt;
             const lbl = opt.label ?? opt;

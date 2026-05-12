@@ -229,7 +229,8 @@ export default function Leave() {
                 setPage(1);
               }}
               placeholder="Search leave requests..."
-              className="max-w-xs shadow-none"
+              className="max-w-xs"
+              inputClassName="text-sm text-slate-700 placeholder:text-slate-500"
             />
             {categoryFilter && (
               <button

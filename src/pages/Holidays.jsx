@@ -94,58 +94,46 @@ const getCalDays = (m, y) => {
 
 const statCardTones = {
   blue: {
+    border: "border-l-[#00b4d8]",
+    gradient: "from-[#00b4d8]/10 to-white",
     text: "text-[#00b4d8]",
     iconBg: "bg-[#00b4d8]/10",
-    border: "border-l-[#00b4d8]",
-    cardBg: "bg-gradient-to-r from-[#00b4d8]/10 via-[#00b4d8]/5 to-white",
   },
   amber: {
+    border: "border-l-amber-500",
+    gradient: "from-amber-50 to-white",
     text: "text-amber-600",
     iconBg: "bg-amber-100",
-    border: "border-l-amber-500",
-    cardBg: "bg-gradient-to-r from-amber-100 via-amber-50 to-white",
   },
   emerald: {
+    border: "border-l-emerald-500",
+    gradient: "from-emerald-50 to-white",
     text: "text-emerald-600",
     iconBg: "bg-emerald-100",
-    border: "border-l-emerald-500",
-    cardBg: "bg-gradient-to-r from-emerald-100 via-emerald-50 to-white",
   },
   cyan: {
+    border: "border-l-cyan-500",
+    gradient: "from-cyan-50 to-white",
     text: "text-cyan-600",
     iconBg: "bg-cyan-100",
-    border: "border-l-cyan-500",
-    cardBg: "bg-gradient-to-r from-cyan-100 via-cyan-50 to-white",
   },
 };
 
 function StatCard({ title, value, detail, icon: Icon, tone }) {
-  const styles = statCardTones[tone];
+  const s = statCardTones[tone];
   return (
-    <Card
-      className={`min-h-[100px] border border-slate-200 border-l-4 ${styles.border} ${styles.cardBg}`}
-    >
+    <div className={`min-h-[7.5rem] rounded-2xl border border-slate-100 border-l-4 ${s.border} bg-gradient-to-r ${s.gradient} p-5 shadow-sm`}>
       <div className="flex h-full items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="whitespace-nowrap text-sm font-medium text-slate-600">
-            {title}
-          </p>
-          <p
-            className={`mt-2 whitespace-nowrap font-mono text-2xl font-bold ${styles.text}`}
-          >
-            {value}
-          </p>
-          <p className="mt-1 whitespace-nowrap text-[11px] text-slate-400">
-            {detail}
-          </p>
+          <p className="whitespace-nowrap text-sm font-medium text-slate-600">{title}</p>
+          <p className={`mt-2 whitespace-nowrap font-mono text-2xl font-bold ${s.text}`}>{value}</p>
+          <p className="mt-1 whitespace-nowrap text-[11px] text-slate-400">{detail}</p>
         </div>
-        <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${styles.iconBg} ${styles.text}`}
-        >
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${s.iconBg} ${s.text}`}>
           <Icon size={22} />
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
@@ -295,9 +283,9 @@ export default function Holidays() {
       </div>
 
       {/* Calendar + Table */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[440px_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[440px_minmax(0,1fr)] xl:items-start">
         {/* Calendar */}
-        <Card className="min-h-[480px] border border-slate-200">
+        <Card className="min-h-[350px] pb-3">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-bold text-slate-900">
               {MONTHS[month]} {year}
@@ -321,7 +309,7 @@ export default function Holidays() {
             </div>
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5 text-center text-sm text-slate-600">
+          <div className="mb-3 grid grid-cols-7 gap-1.5 text-center text-sm text-slate-600">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
               <div key={d}>{d}</div>
             ))}
@@ -337,17 +325,16 @@ export default function Holidays() {
               return (
                 <div
                   key={i}
-                  className={`flex h-7 items-center justify-center rounded-md border text-xs transition-all ${
-                    !day
-                      ? "border-transparent"
-                      : isPub
-                        ? "border-green-200 bg-green-100 text-green-800 font-bold"
-                        : isSun
-                          ? "border-rose-200 bg-rose-100 text-rose-600"
-                          : isToday
-                            ? "border-[#00b4d8]/50 bg-[#00b4d8]/20 text-[#00b4d8] font-bold"
-                            : "border-slate-100 bg-white text-slate-600"
-                  }`}
+                  className={`flex h-7 items-center justify-center rounded-md border text-xs transition-all ${!day
+                    ? "border-transparent"
+                    : isPub
+                      ? "border-green-200 bg-green-100 text-green-800 font-bold"
+                      : isSun
+                        ? "border-rose-200 bg-rose-100 text-rose-600"
+                        : isToday
+                          ? "border-[#00b4d8]/50 bg-[#00b4d8]/20 text-[#00b4d8] font-bold"
+                          : "border-slate-100 bg-white text-slate-600"
+                    }`}
                 >
                   {day}
                 </div>
@@ -355,7 +342,7 @@ export default function Holidays() {
             })}
           </div>
 
-          <div className="mt-3 flex gap-4 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
+          <div className="mt-2.5 flex gap-4 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
             <span className="flex items-center gap-1.5 font-medium">
               <span className="h-2.5 w-2.5 rounded border border-green-300 bg-green-100" />
               Holiday
@@ -372,7 +359,7 @@ export default function Holidays() {
         </Card>
 
         {/* Table */}
-        <Card className="border border-slate-200">
+        <Card>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-base font-bold text-slate-900 whitespace-nowrap">
               <CalendarDays size={18} className="text-slate-900" />
@@ -410,11 +397,10 @@ export default function Holidays() {
             />
             <button
               onClick={() => setFilterActive(!filterActive)}
-              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all ${
-                filterActive
-                  ? "border-[#00b4d8] bg-[#00b4d8]/10 text-[#00b4d8] ring-2 ring-[#00b4d8]/20"
-                  : "border-slate-200 text-slate-500 hover:border-[#00b4d8] hover:bg-[#00b4d8]/5 hover:text-[#00b4d8] hover:ring-2 hover:ring-[#00b4d8]/20"
-              }`}
+              className={`flex h-8 w-8 items-center justify-center rounded-lg border transition-all ${filterActive
+                ? "border-[#00b4d8] bg-[#00b4d8]/10 text-[#00b4d8] ring-2 ring-[#00b4d8]/20"
+                : "border-slate-200 text-slate-500 hover:border-[#00b4d8] hover:bg-[#00b4d8]/5 hover:text-[#00b4d8] hover:ring-2 hover:ring-[#00b4d8]/20"
+                }`}
             >
               <Filter size={14} />
             </button>
@@ -486,11 +472,10 @@ export default function Holidays() {
                 <button
                   key={p}
                   onClick={() => setPage(p)}
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-semibold transition-colors ${
-                    p === safePage
-                      ? "border-[#00b4d8] bg-[#00b4d8] text-white"
-                      : "border-slate-200 text-slate-600 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8]"
-                  }`}
+                  className={`flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-semibold transition-colors ${p === safePage
+                    ? "border-[#00b4d8] bg-[#00b4d8] text-white"
+                    : "border-slate-200 text-slate-600 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8]"
+                    }`}
                 >
                   {p}
                 </button>

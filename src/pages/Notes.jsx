@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AlignCenter,
   AlignLeft,
@@ -61,6 +62,7 @@ export default function Notes() {
   const [notes, setNotes] = useState(seedNotes);
   const [activeId, setActiveId] = useState(null);
   const [query, setQuery] = useState("");
+  const [deleteId, setDeleteId] = useState(null);
   const activeNote = notes.find((note) => note.id === activeId);
   const filteredNotes = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -94,13 +96,20 @@ export default function Notes() {
   const deleteNote = (id) => {
     setNotes((current) => current.filter((note) => note.id !== id));
     if (activeId === id) setActiveId(null);
+    setDeleteId(null);
   };
 
+  useEffect(() => {
+    if (deleteId != null) document.body.classList.add("modal-open");
+    else document.body.classList.remove("modal-open");
+    return () => document.body.classList.remove("modal-open");
+  }, [deleteId]);
+
   return (
-    <div className="space-y-6 pb-6">
-      <div className="grid min-h-[calc(100vh-8.5rem)] grid-cols-1 gap-5 xl:grid-cols-[400px_minmax(0,1fr)]">
-        <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-white">
-          <div className="flex w-14 flex-col items-center gap-3 border-r border-slate-200 py-4 text-slate-500">
+    <div className="py-5">
+      <div className="grid h-[calc(100vh-8.5rem)] grid-cols-1 gap-4 xl:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
+        <div className="flex overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
+          <div className="flex w-12 shrink-0 flex-col items-center gap-2 border-r border-slate-200 py-3 text-slate-500 sm:w-14 sm:gap-3 sm:py-4">
             <button className="rounded-lg bg-[#00b4d8] p-2.5 text-white">
               <FileText size={18} />
             </button>
@@ -141,12 +150,12 @@ export default function Notes() {
               </div>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-2">
+            <div className="min-h-0 flex-1 overflow-y-auto p-1.5 sm:p-2">
               {filteredNotes.map((note) => (
                 <div
                   key={note.id}
                   onClick={() => setActiveId(note.id)}
-                  className={`mb-1.5 cursor-pointer rounded-lg border p-2.5 transition ${
+                  className={`mb-1 cursor-pointer rounded-lg border px-2 py-2 transition sm:p-2.5 ${
                     activeId === note.id
                       ? "border-[#00b4d8]/40 bg-[#00b4d8]/5"
                       : "border-transparent hover:bg-slate-50"
@@ -200,7 +209,7 @@ export default function Notes() {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          deleteNote(note.id);
+                          setDeleteId(note.id);
                         }}
                         className="hover:text-red-500"
                       >
@@ -214,7 +223,7 @@ export default function Notes() {
           </div>
         </div>
 
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm">
           {!activeNote ? (
             <div className="flex h-full min-h-[520px] flex-col items-center justify-center text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#00b4d8]/10 mb-4">
@@ -301,6 +310,44 @@ export default function Notes() {
           )}
         </div>
       </div>
+
+      {deleteId != null &&
+        createPortal(
+          <>
+            <div
+              className="fixed inset-0 z-[99] bg-black/30"
+              onClick={() => setDeleteId(null)}
+            />
+            <div className="fixed inset-0 z-[100] flex items-center justify-center px-4 pointer-events-none">
+              <div
+                className="pointer-events-auto w-full max-w-sm rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <p className="text-sm font-bold text-slate-900">Delete note?</p>
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                  This note will be removed permanently. Continue?
+                </p>
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteId(null)}
+                    className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => deleteNote(deleteId)}
+                    className="rounded-xl bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>,
+          document.getElementById("modal-root"),
+        )}
     </div>
   );
 }

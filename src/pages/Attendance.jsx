@@ -6,13 +6,35 @@ import {
   Clock,
   Coffee,
   Download,
+  LogIn,
+  LogOut,
   Timer,
-  UserRound,
   Users,
 } from "lucide-react";
 import Card from "../components/common/Card";
 import SearchInput from "../components/common/SearchInput";
 import Select from "../components/common/Select";
+import {
+  DASHBOARD_KEY,
+  RECORDS_KEY,
+  SYNC_EVENT,
+  computeLiveDashboardStats,
+  loadAttendanceRecords,
+  loadDashboardRaw,
+  notifyDashboardSync,
+  todayKey,
+} from "../components/common/ActiveSessionBanner";
+
+const fmt12 = (d) =>
+  d.toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+const dur = (s) =>
+  [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60]
+    .map((v) => String(v).padStart(2, "0"))
+    .join(":");
 
 const months = [
   "January",
@@ -34,25 +56,25 @@ const summaryTones = {
     text: "text-emerald-600",
     bg: "bg-emerald-100",
     border: "border-l-emerald-500",
-    card: "bg-gradient-to-r from-emerald-100 via-emerald-50 to-white",
+    gradient: "from-emerald-100 to-white",
   },
   purple: {
     text: "text-purple-600",
     bg: "bg-purple-100",
     border: "border-l-purple-500",
-    card: "bg-gradient-to-r from-purple-100 via-purple-50 to-white",
+    gradient: "from-purple-100 to-white",
   },
   amber: {
     text: "text-amber-600",
     bg: "bg-amber-100",
     border: "border-l-amber-500",
-    card: "bg-gradient-to-r from-amber-100 via-amber-50 to-white",
+    gradient: "from-amber-100 to-white",
   },
   blue: {
     text: "text-[#00b4d8]",
     bg: "bg-[#00b4d8]/10",
     border: "border-l-[#00b4d8]",
-    card: "bg-gradient-to-r from-[#00b4d8]/10 via-[#00b4d8]/5 to-white",
+    gradient: "from-[#00b4d8]/20 to-white",
   },
 };
 
@@ -153,88 +175,79 @@ const dayTone = (day, monthIndex, year, today) => {
 const formatDate = (day, monthIndex, year) =>
   `${String(day).padStart(2, "0")}/${String(monthIndex + 1).padStart(2, "0")}/${year}`;
 
-const buildAttendanceRows = (monthIndex, year, today) => {
+const buildAttendanceRows = (monthIndex, year, today, records) => {
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  return Array.from({ length: daysInMonth }, (_, index) => index + 1).map(
-    (day) => {
-      const status = getDayStatus(day, monthIndex, year, today);
-      const dateStr = formatDate(day, monthIndex, year);
-      if (status === "Upcoming") return [dateStr, "—", "—", "—", status];
-      if (status === "Weekly Off") return [dateStr, "—", "—", "—", status];
-      if (status === "Absent")
-        return [dateStr, "0 total", "0:00:00", "0:00:00", status];
-      if (status === "Half Day")
-        return [dateStr, "1 total  1 done", "05:30:00", "0:00:00", status];
-      if (status === "Approved Leave")
-        return [dateStr, "0 total", "0:00:00", "0:00:00", "Present"];
-      if (
-        day === today.getDate() &&
-        monthIndex === today.getMonth() &&
-        year === today.getFullYear()
-      ) {
-        return [dateStr, "2 total  2 done", "08:00:00", "0:30:00", "Present"];
-      }
-      // Past present days — fixed 8h work
-      const brk = `0:${String(30 + (day % 20)).padStart(2, "0")}:00`;
-      return [dateStr, "2 total  2 done", "08:00:00", brk, "Present"];
-    },
-  );
+  const rows = [];
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(year, monthIndex, day);
+    const dateKey = date.toISOString().slice(0, 10);
+    const record = records[dateKey];
+
+    const status = getDayStatus(day, monthIndex, year, today);
+    const dateStr = formatDate(day, monthIndex, year);
+
+    let sessions = "0 total";
+    let totalHours = "0:00:00";
+    let breakTime = "0:00:00";
+
+    if (record) {
+      sessions = `${record.completedSessions} total`;
+      totalHours = formatDuration(record.workedSeconds);
+      breakTime = formatDuration(record.breakSeconds);
+    }
+
+    if (status === "Upcoming" || status === "Weekly Off") {
+      rows.push([dateStr, "—", "—", "—", status]);
+    } else if (status === "Absent") {
+      rows.push([dateStr, "0 total", "0:00:00", "0:00:00", status]);
+    } else if (status === "Half Day" || status === "Present" || status === "Active") {
+      rows.push([dateStr, sessions, totalHours, breakTime, status]);
+    } else {
+      rows.push([dateStr, "—", "—", "—", "Unknown"]); // Fallback for unhandled statuses
+    }
+  }
+  return rows;
 };
 
-function SummaryCard({ title, value, detail, icon: Icon, tone }) {
-  const styles = summaryTones[tone];
+function SummaryCard({ title, value, detail, icon: Icon, tone, customTone }) {
+  const s = customTone || summaryTones[tone];
   return (
-    <Card
-      className={`min-h-[100px] border border-slate-200 border-l-4 ${styles.border} ${styles.card}`}
-    >
+    <div className={`min-h-[7.5rem] rounded-2xl border border-slate-100 border-l-4 ${s.border} bg-gradient-to-r ${s.gradient} p-5`}>
       <div className="flex h-full items-center justify-between gap-4">
         <div className="min-w-0">
-          <p className="whitespace-nowrap text-sm font-medium text-slate-600">
-            {title}
-          </p>
-          <p
-            className={`mt-2 whitespace-nowrap font-mono text-2xl font-bold ${styles.text}`}
-          >
-            {value}
-          </p>
-          <p className="mt-1 whitespace-nowrap text-[11px] text-slate-400">
-            {detail}
-          </p>
+          <p className="whitespace-nowrap text-sm font-medium text-slate-600">{title}</p>
+          <p className={`mt-2 whitespace-nowrap font-mono text-2xl font-bold ${s.text}`}>{value}</p>
+          <p className="mt-1 whitespace-nowrap text-[11px] text-slate-400">{detail}</p>
         </div>
-        <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${styles.bg} ${styles.text}`}
-        >
+        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${s.bg} ${s.text}`}>
           <Icon size={22} />
         </div>
       </div>
-    </Card>
+    </div>
   );
 }
 
 export default function Attendance() {
   const today = useMemo(() => new Date(), []);
   const [now, setNow] = useState(new Date());
+  const [tick, setTick] = useState(0);
   const [month, setMonth] = useState(today.getMonth());
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const year = today.getFullYear();
-  const checkInAt = useMemo(
-    () => new Date(year, today.getMonth(), today.getDate(), 14, 57, 46),
-    [today, year],
-  );
-  const breakSeconds = 56 * 60 + 12;
-  const workingSeconds = Math.max(
-    0,
-    Math.floor((now - checkInAt) / 1000) - breakSeconds,
-  );
+
+  const live = useMemo(() => computeLiveDashboardStats(now), [now, tick]);
+  const records = useMemo(() => loadAttendanceRecords(), [tick, month]);
+
   const calendarDays = useMemo(
     () => getCalendarDays(month, year),
     [month, year],
   );
   const logRows = useMemo(
-    () => buildAttendanceRows(month, year, today),
-    [month, today, year],
+    () => buildAttendanceRows(month, year, today, records),
+    [month, today, year, records],
   );
   const filteredRows = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -250,66 +263,275 @@ export default function Attendance() {
     safePage * rowsPerPage,
   );
   const moveMonth = (direction) => {
-    setMonth((current) => (current + direction + 12) % 12);
+    setMonth((current) => (current + direction + 12) % 12); // Keep month within 0-11 range
     setPage(1);
   };
   const showingFrom =
     filteredRows.length === 0 ? 0 : (safePage - 1) * rowsPerPage + 1;
   const showingTo = Math.min(safePage * rowsPerPage, filteredRows.length);
   useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
+    const timer = setInterval(() => {
+      setNow(new Date());
+      setTick((t) => t + 1);
+    }, 1000);
     return () => clearInterval(timer);
   }, []);
 
-  return (
-    <div className="space-y-4 pb-6">
-      <h1 className="text-2xl font-bold text-slate-900">My Attendance</h1>
+  useEffect(() => {
+    const fn = () => setTick((t) => t + 1);
+    window.addEventListener(SYNC_EVENT, fn);
+    return () => window.removeEventListener(SYNC_EVENT, fn);
+  }, []);
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
+  const handleCheckIn = () => {
+    const d = new Date();
+    const tk = todayKey();
+    const prev = loadDashboardRaw() || {};
+    if (prev.completedForDate === tk) return;
+    const activities = Array.isArray(prev.activities) ? prev.activities : [];
+    const act = {
+      id: `in-${d.getTime()}`,
+      type: "in",
+      title: "Checked In",
+      detail: fmt12(d),
+      date: d.toISOString(),
+    };
+    localStorage.setItem(
+      DASHBOARD_KEY,
+      JSON.stringify({
+        ...prev,
+        status: "checked-in",
+        checkInAt: d.toISOString(),
+        breakStartedAt: null,
+        breakSeconds: 0,
+        completedSessions: Number(prev.completedSessions) || 0,
+        activities: [act, ...activities],
+        stateDate: tk,
+        completedForDate: prev.completedForDate ?? null,
+      }),
+    );
+    notifyDashboardSync();
+    setTick((t) => t + 1);
+  };
+
+  const handleBreak = () => {
+    const d = new Date();
+    const prev = loadDashboardRaw();
+    if (!prev || prev.completedForDate === todayKey()) return;
+    let activities = Array.isArray(prev.activities) ? [...prev.activities] : [];
+    const statusPrev = prev.status;
+    const breakStart = prev.breakStartedAt ? new Date(prev.breakStartedAt) : null;
+    let breakSecs = Number(prev.breakSeconds) || 0;
+
+    if (statusPrev === "break") {
+      const s = breakStart ? Math.max(0, Math.floor((d - breakStart) / 1000)) : 0;
+      breakSecs += s;
+      activities = [
+        {
+          id: `break-end-${d.getTime()}`,
+          type: "break-end",
+          title: "Break Ended",
+          detail: `Duration ${dur(s)}`,
+          date: d.toISOString(),
+        },
+        ...activities,
+      ];
+      localStorage.setItem(
+        DASHBOARD_KEY,
+        JSON.stringify({
+          ...prev,
+          status: "checked-in",
+          breakStartedAt: null,
+          breakSeconds: breakSecs,
+          activities,
+          stateDate: todayKey(),
+        }),
+      );
+    } else if (statusPrev === "checked-in") {
+      activities = [
+        {
+          id: `break-${d.getTime()}`,
+          type: "break",
+          title: "Break Started",
+          detail: `at ${fmt12(d)}`,
+          date: d.toISOString(),
+        },
+        ...activities,
+      ];
+      localStorage.setItem(
+        DASHBOARD_KEY,
+        JSON.stringify({
+          ...prev,
+          status: "break",
+          breakStartedAt: d.toISOString(),
+          activities,
+          stateDate: todayKey(),
+        }),
+      );
+    }
+    notifyDashboardSync();
+    setTick((t) => t + 1);
+  };
+
+  const handleEndDay = () => {
+    const d = new Date();
+    const prev = loadDashboardRaw();
+    if (!prev?.checkInAt || prev.completedForDate === todayKey()) return;
+    const checkInAt = new Date(prev.checkInAt);
+    const statusPrev = prev.status;
+    const breakStart = prev.breakStartedAt ? new Date(prev.breakStartedAt) : null;
+    let breakSecs = Number(prev.breakSeconds) || 0;
+    const fb =
+      statusPrev === "break" && breakStart
+        ? Math.max(0, Math.floor((d - breakStart) / 1000))
+        : 0;
+    const worked = Math.max(
+      0,
+      Math.floor((d - checkInAt) / 1000) - breakSecs - fb,
+    );
+    const breakTotal = breakSecs + fb;
+    let activities = Array.isArray(prev.activities) ? [...prev.activities] : [];
+    activities = [
+      {
+        id: `out-${d.getTime()}`,
+        type: "out",
+        title: "Checked Out",
+        detail: `${fmt12(d)} · ${dur(worked)}`,
+        date: d.toISOString(),
+      },
+      ...activities,
+    ];
+    const key = todayKey(d);
+    try {
+      const raw = localStorage.getItem(RECORDS_KEY);
+      const records = raw ? JSON.parse(raw) : {};
+      records[key] = {
+        completedSessions: (Number(prev.completedSessions) || 0) + 1,
+        workedSeconds: worked,
+        breakSeconds: breakTotal,
+      };
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+    } catch {
+      /* ignore */
+    }
+    localStorage.setItem(
+      DASHBOARD_KEY,
+      JSON.stringify({
+        ...prev,
+        status: "ended",
+        checkInAt: null,
+        breakStartedAt: null,
+        breakSeconds: breakTotal,
+        completedSessions: (Number(prev.completedSessions) || 0) + 1,
+        activities,
+        stateDate: key,
+        completedForDate: key,
+      }),
+    );
+    notifyDashboardSync();
+    setTick((t) => t + 1);
+  };
+
+  const status = live.status;
+  const statusLabel =
+    live.dayCompleted
+      ? "Day complete"
+      : status === "checked-in"
+        ? "Active"
+        : status === "break"
+          ? "On Break"
+          : "Ready";
+  const statusDetail =
+    live.dayCompleted
+      ? "Attendance locked for today"
+      : status === "checked-in"
+        ? "Currently checked in"
+        : status === "break"
+          ? "Currently on break"
+          : "Ready to check in";
+
+  const statusCardTone = live.dayCompleted
+    ? { text: "text-slate-600", bg: "bg-slate-100", border: "border-l-slate-400", gradient: "from-slate-100 to-white" }
+    : status === "checked-in"
+      ? { text: "text-emerald-600", bg: "bg-emerald-100", border: "border-l-emerald-500", gradient: "from-emerald-100 to-white" }
+      : status === "break"
+        ? { text: "text-amber-600", bg: "bg-amber-100", border: "border-l-amber-500", gradient: "from-amber-100 to-white" }
+        : { text: "text-[#00b4d8]", bg: "bg-[#00b4d8]/10", border: "border-l-[#00b4d8]", gradient: "from-[#00b4d8]/20 to-white" };
+  const checkInAt = live.checkInAt;
+
+  return (
+    <div className="animate-fade-in space-y-5 pb-6">
+      <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+        My Attendance
+      </h1>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <SummaryCard
           title="Today's Hours"
-          value={formatDuration(workingSeconds)}
-          detail="Live working time"
+          value={formatDuration(live.workingSecondsToday)}
+          detail="Total worked time"
           icon={Timer}
           tone="green"
         />
         <SummaryCard
           title="Sessions Today"
-          value="2"
-          detail="1 completed"
+          value={String(live.sessionsToday)}
+          detail="Sessions for today"
           icon={Users}
           tone="purple"
         />
         <SummaryCard
           title="Break Time"
-          value={formatDuration(breakSeconds)}
-          detail="Today's total break time"
+          value={formatDuration(live.breakSecondsToday)}
+          detail="Total break time"
           icon={Coffee}
           tone="amber"
         />
         <SummaryCard
           title="Attendance Status"
-          value="Active"
-          detail="Currently checked in"
+          value={statusLabel}
+          detail={statusDetail}
           icon={Clock}
           tone="blue"
+          customTone={statusCardTone}
         />
       </div>
 
-      <Card className="border border-slate-200 border-l-4 border-l-green-600 bg-gradient-to-r from-green-50/80 via-green-50/30 to-white">
-        <div className="mb-8 flex items-center justify-between">
-          <h2 className="flex items-center gap-3 text-xl font-semibold text-slate-900">
-            <Timer size={22} />
-            Quick Actions
+      <Card
+        accent="emerald"
+        className="bg-gradient-to-br from-slate-50/95 to-white"
+      >
+        <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="flex items-center gap-3 text-lg font-semibold text-slate-900">
+            <Timer size={20} className="text-[#00b4d8]" />
+            Quick actions
           </h2>
-          <span className="flex items-center gap-2 whitespace-nowrap text-sm font-semibold text-green-600">
-            <span className="h-2.5 w-2.5 rounded-full bg-green-500" />
-            Active Session
+          <span
+            className={`flex items-center gap-2 whitespace-nowrap text-sm font-semibold ${live.dayCompleted
+              ? "text-slate-500"
+              : status === "checked-in"
+                ? "text-emerald-600"
+                : status === "break"
+                  ? "text-amber-600"
+                  : "text-slate-500"
+              }`}
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full ${live.dayCompleted
+                ? "bg-slate-400"
+                : status === "checked-in"
+                  ? "bg-emerald-500"
+                  : status === "break"
+                    ? "bg-amber-500"
+                    : "bg-slate-300"
+                }`}
+            />
+            {statusLabel}
           </span>
         </div>
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-green-100 text-green-600">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#00b4d8]/10 text-[#00b4d8]">
               <Clock size={22} />
             </div>
             <div>
@@ -320,30 +542,62 @@ export default function Attendance() {
                   month: "long",
                 })}
               </p>
-              <p className="text-slate-600">{formatTime(now)}</p>
+              <p className="font-mono text-sm text-slate-600">{formatTime(now)}</p>
               <p className="text-sm text-slate-500">
-                Last check-in: {formatTime(checkInAt)}
+                {checkInAt && !live.dayCompleted
+                  ? `Checked in at ${formatTime(checkInAt)}`
+                  : live.dayCompleted
+                    ? "No more actions today"
+                    : "Not checked in yet"}
               </p>
             </div>
           </div>
-          <div className="flex gap-3">
-            <button className="flex h-11 items-center gap-3 whitespace-nowrap rounded-lg bg-amber-600 px-6 font-semibold text-white hover:bg-amber-700">
-              <Coffee size={17} />
-              Start Break
-            </button>
-            <button className="flex h-11 items-center gap-3 whitespace-nowrap rounded-lg bg-red-600 px-6 font-semibold text-white hover:bg-red-700">
-              <UserRound size={17} />
-              End of Day
-            </button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:min-w-[12rem]">
+            {!live.dayCompleted &&
+              status !== "checked-in" &&
+              status !== "break" && (
+                <button
+                  type="button"
+                  onClick={handleCheckIn}
+                  className="flex h-11 items-center justify-center gap-2 rounded-lg bg-green-600 px-3 text-sm font-bold text-white transition-colors hover:bg-green-700"
+                >
+                  <LogIn size={16} /> Check In
+                </button>
+              )}
+            {!live.dayCompleted &&
+              (status === "checked-in" || status === "break") && (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleBreak}
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 text-sm font-bold text-white transition-colors hover:bg-amber-600"
+                  >
+                    <Coffee size={16} />
+                    {status === "break" ? "End Break" : "Start Break"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleEndDay}
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-red-500 px-6 text-sm font-bold text-white transition-colors hover:bg-red-600"
+                  >
+                    <LogOut size={16} /> End of Day
+                  </button>
+                </>
+              )}
+            {live.dayCompleted && (
+              <p className="rounded-xl bg-slate-100 px-4 py-3 text-center text-xs font-medium text-slate-600">
+                Day completed — see you tomorrow.
+              </p>
+            )}
           </div>
         </div>
       </Card>
 
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[440px_minmax(0,1fr)]">
-        <Card className="border border-slate-200">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[440px_minmax(0,1fr)] xl:items-start">
+        <Card className="min-h-[300px] pb-3">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div>
-              <h2 className="text-lg font-bold text-slate-900">Attendance &</h2>
+              <h2 className="text-lg font-bold text-slate-900">Attendance &amp;</h2>
               <h2 className="text-lg font-bold text-slate-900">
                 Holiday Calendar
               </h2>
@@ -366,7 +620,7 @@ export default function Attendance() {
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-7 gap-1.5 text-center text-sm text-slate-600">
+          <div className="mb-3 grid grid-cols-7 gap-1.5 text-center text-sm text-slate-600">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
               <div key={day}>{day}</div>
             ))}
@@ -386,7 +640,7 @@ export default function Attendance() {
               );
             })}
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-x-2 gap-y-1.5 text-xs">
+          <div className="mt-2.5 grid grid-cols-3 gap-x-2 gap-y-1 border-t border-slate-100 pt-2.5 text-[11px] text-slate-500">
             {legendItems.map(([item, tone]) => (
               <span
                 key={item}
@@ -401,7 +655,7 @@ export default function Attendance() {
           </div>
         </Card>
 
-        <Card className="border border-slate-200">
+        <Card>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900 whitespace-nowrap">
               <CalendarDays size={18} />
@@ -439,7 +693,7 @@ export default function Attendance() {
               <Download size={18} />
             </button>
           </div>
-          <div className="overflow-hidden rounded-lg border border-slate-200">
+          <div className="overflow-hidden rounded-xl border border-slate-200/80">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50">
                 <tr>
@@ -522,11 +776,10 @@ export default function Attendance() {
                 <button
                   key={p}
                   onClick={() => setPage(p)}
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-semibold transition-colors ${
-                    p === safePage
-                      ? "border-[#00b4d8] bg-[#00b4d8] text-white"
-                      : "border-slate-200 text-slate-600 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30"
-                  }`}
+                  className={`flex h-7 w-7 items-center justify-center rounded-lg border text-xs font-semibold transition-colors ${p === safePage
+                    ? "border-[#00b4d8] bg-[#00b4d8] text-white"
+                    : "border-slate-200 text-slate-600 hover:bg-[#00b4d8]/10 hover:text-[#00b4d8] hover:border-[#00b4d8]/30"
+                    }`}
                 >
                   {p}
                 </button>

@@ -38,11 +38,11 @@ export default function Sidebar({ isOpen, onClose }) {
 
   return (
     <aside
-      className={`fixed left-0 top-0 z-30 flex h-screen w-64 flex-col border-r border-slate-200/70 bg-white shadow-xl shadow-slate-200/50 transition-transform duration-300 ${
+      className={`fixed left-0 top-0 z-30 flex h-screen w-64 flex-col border-r border-slate-200/80 bg-white shadow-lg shadow-slate-200/40 transition-transform duration-300 ease-out lg:shadow-none ${
         isOpen ? "translate-x-0" : "-translate-x-full"
       }`}
     >
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-100 px-5">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b border-slate-200/80 px-5">
         <img
           src={dwLogo}
           alt="DIGIWAVE"

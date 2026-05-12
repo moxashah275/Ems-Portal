@@ -154,7 +154,7 @@ export default function Profile() {
   return (
     <div className="space-y-4 py-1">
       {/* Hero Card */}
-      <Card className="animate-slide-up overflow-hidden border border-slate-200/70 p-0 shadow-lg shadow-cyan-950/5">
+      <Card className="animate-slide-up overflow-hidden p-0 shadow-sm">
         {/* Banner */}
         <div className="relative h-32 bg-[linear-gradient(135deg,#083344_0%,#0891b2_58%,#67e8f9_100%)]">
           <div
@@ -265,7 +265,7 @@ export default function Profile() {
 
       {/* Info Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card className="animate-slide-up-delay-2 border border-slate-200/70 shadow-cyan-950/5">
+        <Card className="animate-slide-up-delay-2 shadow-sm">
           <h3 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-800">
             <User size={17} className="text-[#00b4d8]" />
             Personal Information
@@ -278,7 +278,7 @@ export default function Profile() {
           </div>
         </Card>
 
-        <Card className="animate-slide-up-delay-3 border border-slate-200/70 shadow-cyan-950/5">
+        <Card className="animate-slide-up-delay-3 shadow-sm">
           <h3 className="mb-5 flex items-center gap-2 text-base font-bold text-slate-800">
             <Building2 size={17} className="text-[#00b4d8]" />
             Work Information

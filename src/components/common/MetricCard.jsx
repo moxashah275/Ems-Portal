@@ -1,3 +1,12 @@
+const LEFT = {
+  cyan: "border-l-4 border-l-cyan-500",
+  green: "border-l-4 border-l-emerald-500",
+  amber: "border-l-4 border-l-amber-500",
+  rose: "border-l-4 border-l-rose-500",
+  violet: "border-l-4 border-l-violet-500",
+  slate: "border-l-4 border-l-slate-400",
+};
+
 export default function MetricCard({ icon: Icon, label, value, detail, tone = "cyan", className = "" }) {
   const tones = {
     cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100",
@@ -9,7 +18,7 @@ export default function MetricCard({ icon: Icon, label, value, detail, tone = "c
   };
 
   return (
-    <div className={`rounded-xl border border-slate-200/70 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${className}`}>
+    <div className={`rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm ${LEFT[tone] || LEFT.cyan} ${className}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-400">{label}</p>

@@ -40,9 +40,9 @@ const emptyForm = {
   hours: "",
 };
 
-function StatCard({ label, value, detail, icon: Icon, tone }) {
+function StatCard({ label, value, detail, icon: Icon, accent }) {
   return (
-    <Card className={`border border-slate-100 border-l-4 ${tone} hover:shadow-md transition-shadow`}>
+    <Card accent={accent} className="hover:shadow-md transition-shadow">
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-slate-500">{label}</p>
@@ -129,28 +129,28 @@ export default function DailyWorks() {
           value={updates.length}
           detail="Daily entries added"
           icon={Sheet}
-          tone="border-l-blue-600"
+          accent="brand"
         />
         <StatCard
           label="Completed Tasks"
           value={completedCount}
           detail="Marked as completed"
           icon={CheckCircle2}
-          tone="border-l-emerald-500"
+          accent="emerald"
         />
         <StatCard
           label="Total Hours"
           value={totalHours}
           detail="Reported work hours"
           icon={Clock3}
-          tone="border-l-amber-500"
+          accent="amber"
         />
         <StatCard
           label="Current Month"
           value="Apr"
           detail="April 2026"
           icon={CalendarDays}
-          tone="border-l-cyan-500"
+          accent="cyan"
         />
       </div>
 
